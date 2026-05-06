@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pencairan Dana</title>
+    <style>
+        :root {
+            --primary-blue: #00529c; /* Warna Khas Perbankan */
+            --accent-orange: #f26522;
+            --light-gray: #f4f7f9;
+            --white: #ffffff;
+            --success: #28a745;
+            --danger: #dc3545;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: var(--light-gray);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 450px;
+            background: var(--white);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .header {
+            background: var(--primary-blue);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 18px;
+            border-bottom: 4px solid var(--accent-orange);
+        }
+
+        .content { padding: 25px; flex: 1; }
+
+        /* Step Management */
+        .step { display: none; }
+        .active { display: block; }
+
+        /* Kartu Saldo */
+        .card {
+            background: #eef2f7;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid #cfd9e5;
+            margin-bottom: 20px;
+        }
+        .saldo-label { color: #666; font-size: 14px; margin-bottom: 5px; }
+        .saldo-value { font-size: 32px; font-weight: 800; color: var(--primary-blue); }
+
+        /* Form Styling */
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 8px; color: #555; font-size: 14px; }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 15px;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-bottom: 10px;
+        }
+        .btn-primary { background: var(--primary-blue); color: white; }
+        .btn-success { background: var(--success); color: white; }
+
+        /* Bingkai Nomor Rekening */
+        .rekening-frame {
+            border: 2px dashed var(--primary-blue);
+            background: #fdfdfd;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 20px 0;
+            position: relative;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 82, 156, 0.2); }
+            70% { box-shadow: 0 0 0 10px rgba(0, 82, 156, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 82, 156, 0); }
+        }
+
+        /* Loader */
+        .loader-container { text-align: center; padding: 40px 0; }
+        .loader {
+            border: 6px solid #f3f3f3;
+            border-top: 6px solid var(--primary-blue);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .error-msg {
+            color: var(--danger);
+            background: #fff5f5;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #feb2b2;
+            font-weight: bold;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">LAYANAN NASABAH</div>
+
+    <div class="content">
+        <!-- LANGKAH 1: SALDO AWAL[cite: 1] -->
+        <div id="step-1" class="step active">
+            <div class="card">
+                <div class="saldo-label">Saldo Saat Ini</div>
+                <div class="saldo-value">Rp 50.000.000</div>
+            </div>
+            <button class="btn btn-primary" onclick="goToStep(2)">Masuk dan Cairkan</button>
+        </div>
+
+        <!-- LANGKAH 2: DETAIL BANK[cite: 1] -->
+        <div id="step-2" class="step">
+            <h3>Detail Bank Penerima</h3>
+            <div class="form-group">
+                <label>Pilih Bank Indonesia</label>
+                <select id="bank_name">
+                    <option>BRI</option>
+                    <option>BCA</option>
+                    <option>BNI</option>
+                    <option>MANDIRI</option>
+                    <option>LAINNYA</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Nama Rekening</label>
+                <input type="text" id="acc_name" placeholder="Masukkan nama pemilik rekening">
+            </div>
+            <div class="form-group">
+                <label>Nomor Rekening</label>
+                <input type="number" placeholder="Masukkan nomor rekening">
+            </div>
+            <button class="btn btn-primary" onclick="processBankDetails()">Lanjut</button>
+        </div>
+
+        <!-- LANGKAH 3: SALDO BARU[cite: 1] -->
+        <div id="step-3" class="step">
+            <div class="card">
+                <div class="saldo-label">Total Saldo Siap Cair</div>
+                <div class="saldo-value">Rp.50.350.000</div>
+                <p style="margin-top:10px;">Nama Rekening: <br><strong id="display_name"></strong></p>
+            </div>
+            <button class="btn btn-success" onclick="startLoading()">Cairkan Sekarang</button>
+        </div>
+
+        <!-- LANGKAH 4: LOADING[cite: 1] -->
+        <div id="step-4" class="step">
+            <div class="loader-container">
+                <div class="loader"></div>
+                <p>Menghubungkan ke server bank...</p>
+            </div>
+        </div>
+
+        <!-- LANGKAH 5: GAGAL[cite: 1] -->
+        <div id="step-5" class="step">
+            <div class="error-msg">
+                Pencairan Gagal Karena Adanya Kesalahan Dalam Sistem. Jika ingin Melanjutkan Proses Pencairan Silahkan Selesaikan Biaya Administrasi Rp 350.000
+            </div>
+            <button class="btn btn-primary" style="margin-top:20px;" onclick="goToStep(6)">Lanjutkan Pembayaran</button>
+        </div>
+
+        <!-- LANGKAH 6: REKENING PENCAIRAN[cite: 1] -->
+        <div id="step-6" class="step">
+            <h3>Nomor Rekening Pencairan</h3>
+            <div class="rekening-frame">
+                <p><strong>Bank BRI</strong></p>
+                <p>NO REK : <span style="font-size: 18px; color: var(--primary-blue); font-weight: bold;">109101006469531</span></p>
+                <p>A/N : <strong>ISWANTO</strong></p>
+                <p>KODE BANK : <strong>002</strong></p>
+            </div>
+            <button class="btn btn-primary" onclick="goToStep(7)">Selesaikan Pembayaran</button>
+        </div>
+
+        <!-- LANGKAH 7: UPLOAD BUKTI[cite: 1] -->
+        <div id="step-7" class="step">
+            <h3>Konfirmasi Pembayaran</h3>
+            <p>Silahkan kirim bukti transfer asli.</p>
+            <div class="form-group">
+                <label>Pilih File/Foto (Wajib Isi)</label>
+                <input type="file" id="proof_file" required>
+            </div>
+            <button class="btn btn-success" onclick="finishPayment()">Pembayaran Selesai</button>
+        </div>
+
+        <!-- LANGKAH 8: FINAL[cite: 1] -->
+        <div id="step-8" class="step" style="text-align: center;">
+            <div style="font-size: 60px; color: var(--success); margin-bottom: 20px;">✔</div>
+            <h3>Permintaan Diterima</h3>
+            <p>Silahkan di tunggu proses pencairan dalam waktu 15/30 menit.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    function goToStep(stepNum) {
+        // Sembunyikan semua langkah[cite: 1]
+        document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+        // Tampilkan langkah yang dituju[cite: 1]
+        document.getElementById('step-' + stepNum).classList.add('active');
+        window.scrollTo(0,0);
+    }
+
+    function processBankDetails() {
+        const name = document.getElementById('acc_name').value;
+        if(name === "") {
+            alert("Nama rekening tidak boleh kosong!");
+            return;
+        }
+        document.getElementById('display_name').innerText = name;
+        goToStep(3);
+    }
+
+    function startLoading() {
+        goToStep(4); // Tampilkan layar loading[cite: 1]
+        setTimeout(() => {
+            goToStep(5); // Pindah ke layar gagal setelah 3 detik[cite: 1]
+        }, 3000);
+    }
+
+    function finishPayment() {
+        const file = document.getElementById('proof_file').value;
+        if(file === "") {
+            alert("Harap lampirkan bukti transfer!");
+            return;
+        }
+        goToStep(8); // Selesai[cite: 1]
+    }
+</script>
+
+</body>
+</html>
